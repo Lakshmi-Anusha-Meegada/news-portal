@@ -1,0 +1,20 @@
+{
+  "name": "news-portal",
+  "version": "1.0.0",
+  "description": "A News Portal with automated performance auditing using Puppeteer and Lighthouse",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test:performance": "node tests/performance/lighthouse-articles.test.js && node tests/performance/lighthouse-detail.test.js"
+  },
+  "keywords": [],
+  "author": "Lakshmi Anusha Meegada",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.19.2"
+  },
+  "devDependencies": {
+    "lighthouse": "^12.1.0",
+    "puppeteer": "^22.12.0"
+  }
+}

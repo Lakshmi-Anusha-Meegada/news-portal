@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lightning Fast News Portal</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 20px; background: #fafafa; color: #333; max-width: 800px; margin: 0 auto; padding: 20px; }
+    .card { background: white; padding: 20px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+    img { max-width: 100%; height: auto; display: block; aspect-ratio: 16 / 10; background: #eee; margin: 15px 0; border-radius: 4px; }
+    .hidden { display: none; }
+    input { padding: 8px; width: 250px; font-size: 16px; }
+    button { padding: 8px 15px; font-size: 16px; cursor: pointer; }
+    a { color: #0066cc; text-decoration: none; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <div id="articles-page" class="page hidden">
+    <h1>Global News Portal</h1>
+    <div>
+      <input type="text" id="search-input" data-testid="search-input" placeholder="Search news articles...">
+      <button id="search-button" data-testid="search-button">Search</button>
+    </div>
+    <hr style="margin: 20px 0; border: 0; border-top: 1px solid #ddd;">
+    
+    <div id="articles-list" data-testid="articles-list"></div>
+  </div>
+
+  <div id="detail-page" class="page hidden">
+    <button id="back-to-articles" data-testid="back-to-articles">← Back to Articles</button>
+    <h1 id="article-title" data-testid="article-title"></h1>
+    <p style="color: #666;">By <span id="article-author" data-testid="article-author"></span> on <span id="article-date" data-testid="article-date"></span></p>
+    <img id="article-featured-image" data-testid="article-featured-image" alt="Featured Image">
+    <div id="article-content" data-testid="article-content"></div>
+  </div>
+
+  <div id="search-page" class="page hidden">
+    <button onclick="window.history.pushState({}, '', '/articles'); router();">← Back to Main List</button>
+    <h2>Search Results for: "<span id="search-query-display" data-testid="search-query-display"></span>"</h2>
+    <p><span id="results-count" data-testid="results-count">0</span> articles found.</p>
+    <div id="search-results-list" data-testid="search-results-list"></div>
+  </div>
+
+  <script src="/articles.js"></script>
+  <script>
+    function router() {
+      const path = window.location.pathname;
+      
+      // Hide every screen before showing the right one
+      document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+
+      if (path === '/articles' || path === '/' || path === '/index.html') {
+        showArticlesPage();
+      } else if (path.startsWith('/article/')) {
+        const id = path.split('/').pop();
+        showDetailPage(id);
+      } else if (path === '/search') {
+        showSearchPage();
+      }
+    }
+
+    // --- SCREEN 1 DISPLAY FUNCTION ---
+    function showArticlesPage() {
+      document.getElementById('articles-page').classList.remove('hidden');
+      const container = document.getElementById('articles-list');
+      container.innerHTML = '';
+
+      window.mockArticles.forEach(art => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.setAttribute('data-testid', `article-card-${art.id}`);
+        card.innerHTML = `
+          <h2 data-testid="article-title-${art.id}">${art.title}</h2>
+          <p data-testid="article-excerpt-${art.id}">${art.excerpt}</p>
+          <img src="${art.image}" loading="lazy" alt="News card thumbnail">
+          <br>
+          <a href="/article/${art.id}" data-testid="article-link-${art.id}" class="nav-link">Read Full Story</a>
+        `;
+
+        // Intercept link clicks so the page doesn't refresh completely
+        card.querySelector('.nav-link').addEventListener('click', (e) => {
+          e.preventDefault();
+          window.history.pushState({}, '', `/article/${art.id}`);
+          router();
+        });
+        
+        container.appendChild(card);
+      });
+    }
+
+    // --- SCREEN 2 DISPLAY FUNCTION ---
+    function showDetailPage(id) {
+      document.getElementById('detail-page').classList.remove('hidden');
+      const art = window.mockArticles.find(a => a.id == id);
+
+      if (art) {
+        document.getElementById('article-title').innerText = art.title;
+        document.getElementById('article-author').innerText = art.author;
+        document.getElementById('article-date').innerText = art.date;
+        document.getElementById('article-featured-image').src = art.image;
+        document.getElementById('article-content').innerText = art.content;
+      }
+    }
+
+    // --- SCREEN 3 DISPLAY FUNCTION ---
+    function showSearchPage() {
+      document.getElementById('search-page').classList.remove('hidden');
+      const urlParams = new URLSearchParams(window.location.search);
+      const query = urlParams.get('q') || '';
+      
+      document.getElementById('search-query-display').innerText = query;
+      
+      const filtered = window.mockArticles.filter(a => a.title.toLowerCase().includes(query.toLowerCase()));
+      document.getElementById('results-count').innerText = filtered.length;
+      
+      const container = document.getElementById('search-results-list');
+      container.innerHTML = '';
+      
+      filtered.forEach(art => {
+        const item = document.createElement('div');
+        item.className = 'card';
+        item.innerHTML = `<h3>${art.title}</h3><p>${art.excerpt}</p>`;
+        container.appendChild(item);
+      });
+    }
+
+    // --- BUTTON EVENT CLICK LISTENERS ---
+    document.getElementById('search-button').addEventListener('click', () => {
+      const query = document.getElementById('search-input').value;
+      window.history.pushState({}, '', `/search?q=${encodeURIComponent(query)}`);
+      router();
+    });
+
+    document.getElementById('back-to-articles').addEventListener('click', () => {
+      window.history.pushState({}, '', '/articles');
+      router();
+    });
+
+    // Make the browser back and forward buttons work cleanly
+    window.addEventListener('popstate', router);
+    window.addEventListener('DOMContentLoaded', router);
+  </script>
+</body>
+</html>
